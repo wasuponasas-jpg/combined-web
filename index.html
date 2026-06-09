@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เชื่อมจิต Hub ศูนย์บัญชาการ</title>
+    <link rel="icon" type="image/x-icon" href="Pictures/ตังทองมี coca.png">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="portal-body">
+    
+    <!-- Decorative background elements -->
+    <div class="portal-bg-glow glow-1"></div>
+    <div class="portal-bg-glow glow-2"></div>
+
+    <div class="portal-container">
+        <!-- Portal Header -->
+        <header class="portal-header">
+            <div class="portal-logo">
+                <i class="fa-solid fa-server-stack"></i>
+            </div>
+            <h1>เชื่อมจิต Control Center</h1>
+            <p>ศูนย์บัญชาการระบบงานและแอปพลิเคชันแบบบูรณาการ</p>
+        </header>
+
+        <!-- Selection Buttons (Cards) -->
+        <div class="portal-grid">
+            
+            <!-- Card 1: Voting Web -->
+            <a href="voting.html" class="portal-card voting-card-hover">
+                <div class="portal-card-badge">
+                    <span class="status-dot success" id="portal-vote-dot"></span>
+                    <span id="portal-vote-text">กำลังตรวจสอบ...</span>
+                </div>
+                <div class="portal-card-icon">
+                    <i class="fa-solid fa-check-to-slot"></i>
+                </div>
+                <h2>ระบบเลือกตั้ง 67</h2>
+                <p>ระบบจัดการการลงคะแนนโหวตแบบเรียลไทม์ แสดงสถิติและเปรียบเทียบคะแนนโหวตด้วยกราฟแท่ง พร้อมแผงจัดการผู้สมัครรับเลือกตั้งสำหรับแอดมิน</p>
+                <div class="portal-card-action">
+                    <span>เข้าสู่หน้าโหวต</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+            <!-- Card 2: PC Control Web -->
+            <a href="pc.html" class="portal-card pc-card-hover">
+                <div class="portal-card-badge">
+                    <span class="status-dot warning" id="portal-pc-dot"></span>
+                    <span id="portal-pc-text">กำลังตรวจสอบ...</span>
+                </div>
+                <div class="portal-card-icon">
+                    <i class="fa-solid fa-desktop"></i>
+                </div>
+                <h2>ระบบควบคุมเครื่อง PC</h2>
+                <p>แผงควบคุมระบบคอมพิวเตอร์ระยะไกล สามารถสั่ง Shutdown, Restart, ถ่ายภาพหน้าจอปัจจุบันเพื่อพรีวิว และป้อนคำสั่งรันระบบปฏิบัติการ Shell (CMD)</p>
+                <div class="portal-card-action">
+                    <span>เข้าสู่หน้าควบคุม</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+        </div>
+
+        <footer class="portal-footer">
+            <p>© 2026 Antigravity Systems. All rights reserved. Restrictive access only.</p>
+        </footer>
+    </div>
+
+    <!-- Firebase Connection Checker -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        // Voting config
+        const votingConfig = {
+            apiKey: "AIzaSyBbSLmseNMO4U4fZFf_G6zi8J9XbugI2pE",
+            databaseURL: "https://voting-web67-default-rtdb.asia-southeast1.firebasedatabase.app"
+        };
+
+        // PC config
+        const pcConfig = {
+            apiKey: "AIzaSyB1CcrJmQetE9rz85ETDljpCmmp87ZpRUw",
+            databaseURL: "https://project-that-control-pc-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+
+        try {
+            // Check Voting DB Connection
+            const votingApp = initializeApp(votingConfig, "votingCheck");
+            const votingDb = getDatabase(votingApp);
+            const votingConnectedRef = ref(votingDb, ".info/connected");
+            onValue(votingConnectedRef, (snap) => {
+                const dot = document.getElementById('portal-vote-dot');
+                const text = document.getElementById('portal-vote-text');
+                if (snap.val() === true) {
+                    dot.className = "status-dot success";
+                    text.innerText = "ออนไลน์";
+                } else {
+                    dot.className = "status-dot danger";
+                    text.innerText = "ออฟไลน์";
+                }
+            });
+
+            // Check PC DB Connection
+            const pcApp = initializeApp(pcConfig, "pcCheck");
+            const pcDb = getDatabase(pcApp);
+            const pcConnectedRef = ref(pcDb, ".info/connected");
+            onValue(pcConnectedRef, (snap) => {
+                const dot = document.getElementById('portal-pc-dot');
+                const text = document.getElementById('portal-pc-text');
+                if (snap.val() === true) {
+                    dot.className = "status-dot success";
+                    text.innerText = "ออนไลน์";
+                } else {
+                    dot.className = "status-dot danger";
+                    text.innerText = "ออฟไลน์";
+                }
+            });
+        } catch (e) {
+            console.error("Firebase initialization failed in portal:", e);
+        }
+    </script>
+</body>
+</html>

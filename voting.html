@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเลือกตั้ง 67 - Voting Portal</title>
+    <link rel="icon" type="image/x-icon" href="Pictures/ตังทองมี coca.png">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-body">
+    
+    <!-- Global App Header -->
+    <header class="app-header">
+        <div class="header-nav-left">
+            <a href="index.html" class="btn btn-secondary btn-back">
+                <i class="fa-solid fa-arrow-left"></i> ย้อนกลับหน้าหลัก
+            </a>
+        </div>
+        <div class="header-nav-center">
+            <h1>ระบบเลือกตั้ง 67</h1>
+            <p>ลงคะแนนเสียงประชาธิปไตยแบบเรียลไทม์</p>
+        </div>
+        <div class="header-nav-right">
+            <div class="status-badge" id="badge-voting">
+                <span class="status-dot success"></span>
+                <span>เชื่อมต่อฐานข้อมูล</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="app-container">
+        
+        <!-- 1. USER VOTING VIEW -->
+        <section id="vote-home-section" class="panel-section">
+            <div class="panel-header">
+                <div class="panel-title-area">
+                    <h2>เลือกผู้สมัครที่คุณต้องการสนับสนุน</h2>
+                    <p>คลิกที่ปุ่ม 'ลงคะแนน' ใต้ชื่อผู้สมัครที่คุณชื่นชอบเพื่อส่งคะแนนเสียงของคุณ</p>
+                </div>
+                <div>
+                    <button id="admin-login-btn" class="btn btn-outline" onclick="showVotingAdminLogin()">
+                        <i class="fa-solid fa-lock"></i> สำหรับแอดมิน
+                    </button>
+                </div>
+            </div>
+            
+            <div id="vote-status" class="status-msg"></div>
+
+            <div id="candidate-grid" class="candidate-grid">
+                <div class="loading-spinner">
+                    <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                    <p style="margin-top: 10px;">กำลังโหลดรายชื่อผู้สมัครจากฐานข้อมูล...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ADMIN LOGIN VIEW -->
+        <section id="voting-login-section" class="panel-section glass-card auth-card" style="display: none;">
+            <div class="auth-card-icon">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h2>เข้าสู่ระบบผู้ดูแลการเลือกตั้ง</h2>
+            <p>กรุณากรอกรหัสผ่านควบคุมความปลอดภัยเพื่อเข้าดูผลคะแนนโหวตและจัดการบัญชีรายชื่อ</p>
+            
+            <form id="voting-login-form" onsubmit="handleVotingAdminLogin(event)">
+                <div class="form-group">
+                    <label for="voting-admin-password">รหัสผ่านของระบบ (Password)</label>
+                    <div class="password-input-wrapper">
+                        <i class="fa-solid fa-key"></i>
+                        <input type="password" id="voting-admin-password" placeholder="รหัสผ่านผู้ดูแล" required>
+                    </div>
+                </div>
+                <div class="auth-actions">
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> ยืนยันรหัสผ่าน
+                    </button>
+                    <button type="button" class="btn btn-text btn-full" onclick="exitVotingAdminLogin()">
+                        ยกเลิกและย้อนกลับ
+                    </button>
+                </div>
+                <p id="voting-login-error" class="error-msg" style="display: none;">
+                    <i class="fa-solid fa-circle-exclamation"></i> รหัสผ่านไม่ถูกต้อง!
+                </p>
+            </form>
+        </section>
+
+        <!-- 3. ADMIN MANAGEMENT VIEW -->
+        <section id="voting-admin-section" class="panel-section" style="display: none;">
+            <div class="panel-header admin-header-layout">
+                <div>
+                    <h2>แผงสถิติและเครื่องมือสำหรับผู้ดูแลระบบ</h2>
+                    <p>ตรวจสอบคะแนนเสียงอย่างโปร่งใส และบริหารจัดการผู้ลงสมัครรับเลือกตั้ง</p>
+                </div>
+                <div class="admin-toolbar">
+                    <button onclick="refreshScores()" class="btn btn-success">
+                        <i class="fa-solid fa-rotate"></i> อัปเดตคะแนน
+                    </button>
+                    <button onclick="resetScores()" class="btn btn-danger">
+                        <i class="fa-solid fa-trash-can"></i> รีเซ็ตคะแนนทั้งหมด
+                    </button>
+                    <button onclick="logoutVotingAdmin()" class="btn btn-outline">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats & Graph Dashboard -->
+            <div class="admin-dashboard">
+                <div class="chart-card glass-card">
+                    <h3><i class="fa-solid fa-chart-column"></i> แผนภูมิคะแนนโหวตแบบเรียลไทม์</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="voteChart"></canvas>
+                    </div>
+                </div>
+                <div class="score-card glass-card">
+                    <h3><i class="fa-solid fa-list-ol"></i> ตารางสรุปเสียง</h3>
+                    <div id="score-summary" class="score-summary">
+                        <!-- Summary items loaded via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Candidate Management Form & Table -->
+            <div class="management-section glass-card">
+                <h2><i class="fa-solid fa-user-plus"></i> เพิ่มผู้สมัครรับเลือกตั้งรายใหม่</h2>
+                <div class="add-candidate-form-group">
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="new-candidate-name" placeholder="ชื่อผู้สมัคร (ไม่จำเป็นต้องใส่คำว่า 'ผู้สมัคร')">
+                    </div>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-image"></i>
+                        <select id="new-candidate-image">
+                            <option value="">-- เลือกไฟล์รูปโปรไฟล์ --</option>
+                            <option value="Pictures/ตังทอง.jpg">ตังทอง.jpg</option>
+                            <option value="Pictures/อุ๋งๆ.jpg">อุ๋งๆ.jpg</option>
+                            <option value="Pictures/6767.png">6767.png (อนุทิน)</option>
+                            <option value="Pictures/พ่อขุนรามคำแหงมหาราช.png">พ่อขุนรามคำแหงมหาราช.png</option>
+                            <option value="Pictures/อุ๊งอิ๊ง.png">อุ๊งอิ๊ง.png</option>
+                            <option value="Pictures/เต็ม.png">เต็ม.png</option>
+                            <option value="Pictures/แก้ม.png">แก้ม.png</option>
+                            <option value="Pictures/ตังทองมี coca.png">ตังทองมี coca.png</option>
+                        </select>
+                    </div>
+                    <button onclick="addCandidate()" class="btn btn-primary">
+                        <i class="fa-solid fa-plus"></i> เพิ่มในระบบ
+                    </button>
+                </div>
+                
+                <hr class="section-divider">
+                
+                <h3>รายชื่อผู้สมัครที่ลงทะเบียนไว้ปัจจุบัน</h3>
+                <div id="admin-candidate-list" class="admin-candidate-list" style="margin-top: 15px;">
+                    <!-- Candidate list loaded via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modular Script -->
+    <script type="module" src="voting.js"></script>
+</body>
+</html>

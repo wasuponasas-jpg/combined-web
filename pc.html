@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบควบคุม PC - Remote Console</title>
+    <link rel="icon" type="image/x-icon" href="Pictures/ตังทองมี coca.png">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-body">
+    
+    <!-- Global App Header -->
+    <header class="app-header">
+        <div class="header-nav-left">
+            <a href="index.html" class="btn btn-secondary btn-back">
+                <i class="fa-solid fa-arrow-left"></i> ย้อนกลับหน้าหลัก
+            </a>
+        </div>
+        <div class="header-nav-center">
+            <h1>ระบบควบคุมเครื่อง PC ระยะไกล</h1>
+            <p>หน้าควบคุมเซสชันปฏิบัติการคอมพิวเตอร์คอมมานด์</p>
+        </div>
+        <div class="header-nav-right">
+            <div class="status-badge" id="badge-pc">
+                <span class="status-dot warning"></span>
+                <span>รอการตรวจสอบ...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="app-container">
+        
+        <!-- 1. AUTHENTICATION (Firebase Auth) PANEL -->
+        <section id="pc-auth-section" class="panel-section glass-card auth-card">
+            <div class="auth-card-icon pc-icon">
+                <i class="fa-solid fa-computer"></i>
+            </div>
+            <h2>ลงชื่อเข้าใช้ระบบควบคุม PC</h2>
+            <p>กรุณาระบุที่อยู่อีเมลและรหัสผ่านของผู้ดูแลระบบเพื่อปลดล็อกคอนโซลคำสั่ง</p>
+            
+            <form id="pc-login-form" onsubmit="handlePcLogin(event)">
+                <div class="form-group">
+                    <label for="pc-login-email">อีเมลผู้ใช้งาน (Email)</label>
+                    <div class="password-input-wrapper">
+                        <i class="fa-solid fa-envelope"></i>
+                        <input type="email" id="pc-login-email" placeholder="example@email.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="pc-login-password">รหัสผ่าน (Password)</label>
+                    <div class="password-input-wrapper">
+                        <i class="fa-solid fa-key"></i>
+                        <input type="password" id="pc-login-password" placeholder="รหัสผ่านระบบควบคุม" required>
+                    </div>
+                </div>
+                <div class="remember-me-wrapper">
+                    <input type="checkbox" id="pc-remember-me">
+                    <label for="pc-remember-me">จำการล็อกอินของฉันในเครื่องนี้</label>
+                </div>
+                <div class="auth-actions">
+                    <button type="submit" class="btn btn-primary btn-full pc-btn">
+                        <i class="fa-solid fa-right-to-bracket"></i> ยืนยันสิทธิ์เข้าใช้งาน
+                    </button>
+                </div>
+                <p id="pc-auth-error" class="error-msg" style="display: none;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> อีเมลหรือรหัสผ่านไม่ถูกต้อง!
+                </p>
+            </form>
+        </section>
+
+        <!-- 2. CONTROL PANEL (AFTER AUTH) -->
+        <section id="pc-control-section" class="panel-section" style="display: none;">
+            <div class="panel-header">
+                <div>
+                    <h2>แผงรันคำสั่งและควบคุมปฏิบัติการ</h2>
+                    <p id="pc-session-status">สิทธิ์ควบคุม: ได้รับอนุญาต</p>
+                </div>
+                <div>
+                    <button class="btn btn-outline" onclick="handlePcLogout()">
+                        <i class="fa-solid fa-power-off"></i> ปิดเซสชัน / ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Control Actions & Terminal Console Grid -->
+            <div class="pc-control-grid">
+                
+                <!-- Left Column: Actions & Shell Inputs -->
+                <div class="pc-col-left">
+                    
+                    <!-- Quick Power Commands -->
+                    <div class="glass-card pc-action-card">
+                        <h3><i class="fa-solid fa-bolt"></i> คำสั่งด่วนเกี่ยวกับพลังงาน (Power CMD)</h3>
+                        <p class="card-desc">สั่งปิดหรือรีบูตระบบโดยมีเวลานับถอยหลังเตือน 30 วินาทีบนเครื่อง PC เป้าหมาย</p>
+                        
+                        <div class="pc-btn-group">
+                            <button class="btn btn-danger btn-power" onclick="sendPcCommand('power', 'shutdown')">
+                                <i class="fa-solid fa-power-off"></i> สั่งปิดเครื่อง (Shutdown)
+                            </button>
+                            <button class="btn btn-warning btn-power" onclick="sendPcCommand('power', 'restart')">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> สั่งเริ่มระบบใหม่ (Restart)
+                            </button>
+                            <button class="btn btn-success btn-power" onclick="sendPcCommand('power', 'abort')">
+                                <i class="fa-solid fa-ban"></i> ยกเลิกคำสั่ง Shutdown/Restart
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Run Shell Command -->
+                    <div class="glass-card console-card">
+                        <h3><i class="fa-solid fa-terminal"></i> รันคำสั่ง Shell / Command Prompt (CMD)</h3>
+                        <p class="card-desc">ป้อนคำสั่งเพื่อรันบนสถาปัตยกรรมของโฮสต์ เช่น <code>dir</code>, <code>ipconfig</code> หรือ <code>cd [โฟลเดอร์]</code></p>
+                        
+                        <div class="console-input-group">
+                            <input type="text" id="pc-shell-input" placeholder="ป้อนคำสั่งที่ต้องการส่งรัน..." onkeypress="if(event.key === 'Enter') sendPcShell()">
+                            <button class="btn btn-primary" onclick="sendPcShell()">
+                                <i class="fa-solid fa-play"></i> รันคำสั่ง
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Action -->
+                    <div class="glass-card pc-action-card">
+                        <h3><i class="fa-solid fa-camera"></i> ถ่ายรูปหน้าจอปัจจุบัน (Screenshot)</h3>
+                        <p class="card-desc">ดึงภาพหน้าจอคอมพิวเตอร์ปัจจุบันขึ้นมาบนระบบแบบเรียลไทม์เพื่อตรวจสอบสตรีมงาน</p>
+                        <button class="btn btn-info btn-full" onclick="sendPcCommand('screenshot')">
+                            <i class="fa-solid fa-image"></i> เรียกดูภาพหน้าจอล่าสุด
+                        </button>
+                    </div>
+
+                </div>
+                
+                <!-- Right Column: Console Terminal Logs & Screen Preview -->
+                <div class="pc-col-right">
+                    
+                    <!-- Command Console Logs -->
+                    <div class="glass-card terminal-container">
+                        <div class="terminal-header">
+                            <span class="terminal-dot red"></span>
+                            <span class="terminal-dot yellow"></span>
+                            <span class="terminal-dot green"></span>
+                            <span class="terminal-title">CMD Terminal Output</span>
+                        </div>
+                        <div id="pc-output" class="terminal-body">
+                            ระบบพร้อมรับคำสั่งควบคุม...
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Image Viewer -->
+                    <div class="glass-card preview-card">
+                        <h3><i class="fa-solid fa-images"></i> รูปภาพสกรีนช็อตรูปแบบพรีวิว</h3>
+                        <div class="screenshot-frame" style="margin-top: 15px;">
+                            <div id="screenshot-placeholder" class="screenshot-placeholder">
+                                <i class="fa-solid fa-desktop"></i>
+                                <p>ยังไม่มีข้อมูลรูปภาพหน้าจอในเซสชันปัจจุบัน</p>
+                            </div>
+                            <img id="pc-screenshot-preview" src="" alt="ภาพหน้าจอบนเครื่อง PC ปลายทาง">
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modular Script -->
+    <script type="module" src="pc.js"></script>
+</body>
+</html>
